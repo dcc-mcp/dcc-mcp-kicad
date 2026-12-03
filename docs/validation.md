@@ -1,9 +1,11 @@
-# Latest wire-cancellation follow-through
+# Historical 0.20.39 wire-cancellation follow-through
 
-The newer [wire-cancellation acceptance](wire-cancellation-validation.md) closes
-the older missing wire-to-native cancellation check recorded below. The latest
-source and installed-wheel suites each have 45 passing tests. Runtime code is
-unchanged by that extra test.
+The [wire-cancellation acceptance](wire-cancellation-validation.md) closes the
+older missing wire-to-native cancellation check recorded below for Core/server
+0.20.39. That historical source suite and its installed-wheel repeat each passed
+45 tests; runtime code was unchanged by the extra test. The later [0.20.41
+upgrade record](RUNTIME_UPGRADE_0_20_41.md) reports a separate 54-test baseline
+and explains why subsequent changes need fresh native acceptance.
 
 # Validation record
 
@@ -124,8 +126,9 @@ no remote GitHub CI run, publication or release was triggered.
 
 ### Remaining qualification boundaries
 
-- Only KiCad 9.0.2 / Linux / Python 3.13.5 / Core 0.20.39 is native-qualified;
-  Python 3.10 is a declared CI/source profile, not a native result from this run
+- This historical record qualifies only KiCad 9.0.2 / Linux / Python 3.13.5 /
+  Core 0.20.39; Python 3.10 is a declared CI/source profile, not a native result
+  from this run. See the upgrade record for the separate 0.20.41 baseline.
 - CLI reports use default snapshot rules; project-specific DRC, schematics, ERC,
   GUI/IPC, other OSes and KiCad 10 remain outside this adapter's tested scope
 - Native calls remain monolithic. Cooperative checkpoint cancellation and actual

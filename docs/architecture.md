@@ -29,10 +29,11 @@ Summaries sort UUID/reference fields to avoid container-order false mismatches.
 No-overwrite publication uses exclusive hard linking on the same filesystem;
 explicit overwrite uses atomic replacement. Filesystems must support hard links.
 
-The workspace is mandatory. Canonical resolution rejects escapes and symlinks
-that resolve outside it. Paths are local, suffix-restricted, with existing parent
-directories. Treat the workspace as trusted; no defense against a hostile process
-concurrently replacing path components is promised. Existing files require an
+The workspace is mandatory. Canonical resolution rejects escapes, and every
+symlink component beneath the workspace is rejected, including in-root aliases.
+Paths are local and suffix-restricted, with existing parent directories. Treat
+the workspace as trusted; no defense against a hostile process concurrently
+replacing path components is promised. Existing files require an
 explicit overwrite option. Dirty boards require explicit discard authorization.
 Input files and produced reports are limited to 10 MiB. Loaded boards are capped
 at 10,000 top-level items and inspection returns at most 1,000 tracks/footprints.
