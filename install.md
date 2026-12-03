@@ -11,7 +11,7 @@ Prerequisites: KiCad 9 including pcbnew and kicad-cli, the matching Python ABI,
 and Python 3.10 or later. KiCad 9.0.2, Linux, Python 3.13.5 and Core 0.20.39 were
 used for the native acceptance run. Other operating systems and KiCad builds are
 not yet host-qualified. KiCad 10 and Python 3.7 are outside the declared profile.
-That acceptance belongs to the previous runtime. The current 0.20.41 candidate
+That acceptance belongs to the previous runtime. The current 0.22.2 candidate
 has separate Linux source, installed-wheel, SDK and native HTTP acceptance for
 the exact reviewed commit recorded in the [runtime upgrade and rollback
 record](docs/RUNTIME_UPGRADE_0_20_41.md). Read that record before adopting it;
@@ -45,7 +45,13 @@ or host installation is attempted by runtime code.
 
 ## Candidate dependency pins
 
-The package pins both `dcc-mcp-core==0.20.41` and `dcc-mcp-server==0.20.41`.
+The package pins both `dcc-mcp-core==0.22.2` and `dcc-mcp-server==0.22.2`.
+
+For the current 0.22.2 candidate, PC8 validation used a disposable Debian 13
+container with KiCad/pcbnew 9.0.2 and Python 3.13.5. The installed wheel passed
+65 tests and both the native and MCP SDK 1.30.0 acceptance scripts, including
+synthetic PCB save/reopen, SVG and DRC artifact checks, and cleanup. This is not
+a production-release or DRC certification claim.
 Package resolution will not silently select a future Core/server. Build and
 install into a new environment; retain the previous 0.20.39 environment and
 wheel until the new runtime passes native and real MCP acceptance. Stop the
