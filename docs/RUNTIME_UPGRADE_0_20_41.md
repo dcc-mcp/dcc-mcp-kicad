@@ -1,4 +1,10 @@
-# Shared runtime 0.20.41 candidate
+# Shared runtime 0.20.41 candidate (historical)
+
+> This record documents the earlier 0.20.41 candidate and is retained for its
+> verification history. The current baseline pins `dcc-mcp-core` and
+> `dcc-mcp-server` to exactly `0.22.2` for shared-registry stability; see the
+> [installation runbook](../install.md) for the current pin and rollback guidance.
+> The 0.20.41 results below do not qualify the current 0.22.2 baseline.
 
 This candidate changes the exact `dcc-mcp-core` and `dcc-mcp-server` dependencies
 from 0.20.39 to 0.20.41 and raises the CLI bootstrap minimum to 0.20.41. It keeps
