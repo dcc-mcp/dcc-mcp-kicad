@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install -e '.[dev]' 'dcc-mcp-core==0.20.41' 'dcc-mcp-server==0.20.41'
+      - run: python -m pip install -e '.[dev]' 'dcc-mcp-core>=0.22.2,<1.0.0' 'dcc-mcp-server>=0.22.2,<1.0.0'
       - run: ruff check . && ruff format --check .
       - run: python -m pytest -m 'not native and not mcp'
       - run: python scripts/validate_skill.py
@@ -44,7 +44,7 @@ jobs:
           /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/kicad-acceptance"
           "$RUNNER_TEMP/kicad-acceptance/bin/python" -m pip install build
           "$RUNNER_TEMP/kicad-acceptance/bin/python" -m build
-          "$RUNNER_TEMP/kicad-acceptance/bin/python" -m pip install dist/*.whl 'dcc-mcp-core==0.20.41' 'dcc-mcp-server==0.20.41' 'mcp==1.30.0' pytest jsonschema PyYAML
+          "$RUNNER_TEMP/kicad-acceptance/bin/python" -m pip install dist/*.whl 'dcc-mcp-core>=0.22.2,<1.0.0' 'dcc-mcp-server>=0.22.2,<1.0.0' 'mcp==1.30.0' pytest jsonschema PyYAML
       - name: Installed wheel native and official SDK gates
         run: |
           PYTHON="$RUNNER_TEMP/kicad-acceptance/bin/python"
