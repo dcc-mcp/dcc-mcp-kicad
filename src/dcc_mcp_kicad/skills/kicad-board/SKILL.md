@@ -7,7 +7,7 @@ metadata:
     dcc: kicad
     version: "0.1.0"
     layer: task
-    compatibility: "KiCad 9 pcbnew; Python 3.10+; dcc-mcp-core and dcc-mcp-server 0.20.41"
+    compatibility: "KiCad 9 pcbnew; Python 3.10+; dcc-mcp-core and dcc-mcp-server >=0.22.2,<1.0.0"
     tools: tools.yaml
     tags: "pcb,kicad,board,headless,design-rules"
     search-hint: "KiCad PCB board native pcbnew create inspect edit track save reopen SVG DRC"
@@ -17,8 +17,8 @@ metadata:
 
 This adapter owns an isolated in-memory board. It never connects to an open PCB
 Editor. All native operations run on the adapter's one serialized host lane.
-The 0.20.41 shared-runtime candidate still requires native KiCad and real MCP
-acceptance; the historical 0.20.39 native results do not qualify this candidate.
+The current shared-runtime baseline requires native KiCad and real MCP
+acceptance; historical results from earlier runtimes do not qualify it.
 
 1. Inspect status and load or create a board. Creation makes an explicitly synthetic
    two-test-point board, not an electrically validated product. The optional

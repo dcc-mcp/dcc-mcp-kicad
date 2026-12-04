@@ -8,22 +8,53 @@ it does not connect to PCB Editor, manipulate an open board, or provide IPC/UI c
 
 ## Install and start
 
-Use a Python interpreter that can import the **KiCad 9** `pcbnew` module.
-On Debian-based Linux the distribution's `/usr/bin/python3` is often required:
+Install the [DCC MCP CLI](https://github.com/dcc-mcp/dcc-mcp-cli#install) and
+its `dccmcp` command first; `dcc-mcp-cli` is only a compatibility alias. Review
+the official installer before running it, then check the installed version:
+
+```sh
+curl -fL https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.sh -o install-cli.sh
+cat install-cli.sh
+sh ./install-cli.sh
+dccmcp --version
+```
+
+Windows users can use the maintained PowerShell installer or the published
+package:
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.ps1 -OutFile .\install-cli.ps1
+Get-Content -Raw .\install-cli.ps1
+& .\install-cli.ps1
+winget install --id DccMcp.DccMcpCli --exact
+```
+
+After the local adapter service below is running, discover and enable it from
+the CLI. Check `dccmcp --help` before using a command in a new CLI version:
+
+```sh
+dccmcp search --query "inspect KiCad PCB boards" --dcc-type kicad
+dccmcp load-skill kicad-board --dcc-type kicad
+```
+
+The manual Python environment below is a supplement for the KiCad `pcbnew` ABI,
+not a second installation source. Use an interpreter that can import the
+**KiCad 9** `pcbnew` module. On Debian-based Linux the distribution's
+`/usr/bin/python3` is often required:
 
 ```sh
 /usr/bin/python3 -m venv --system-site-packages .venv
-.venv/bin/python -m pip install .
+.venv/bin/python -m pip install 'dcc-mcp-core>=0.22.2,<1.0.0' 'dcc-mcp-server>=0.22.2,<1.0.0' .
 mkdir -p workspace
 DCC_MCP_GATEWAY_PORT=0 .venv/bin/dcc-mcp-kicad --workspace "$PWD/workspace"
 ```
 
 Python 3.10+ is declared because this adapter targets the KiCad 9 runtime rather
 than the organization's older embedded-Python LTS profile. No Python 3.7 support
-or release qualification is claimed. This candidate pins Core and server to
-0.20.41. The native KiCad 9.0.2/Linux acceptance recorded for 0.20.39 is historical;
-it does not qualify the upgraded runtime. See the [runtime upgrade and rollback
-record](docs/RUNTIME_UPGRADE_0_20_41.md) for the new verification scope and remaining gates.
+or release qualification is claimed. This candidate requires Core and server
+`>=0.22.2,<1.0.0`; earlier shared-runtime baselines are historical. See the
+[runtime upgrade and rollback record](docs/RUNTIME_UPGRADE_0_20_41.md) for the
+verification scope and remaining gates.
 
 Workspace is mandatory (`--workspace` or `DCC_MCP_KICAD_WORKSPACE`). Port defaults
 to an OS-assigned loopback port, printed as `mcp_url` in a JSON readiness line.

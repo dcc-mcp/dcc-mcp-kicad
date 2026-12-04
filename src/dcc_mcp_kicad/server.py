@@ -129,7 +129,7 @@ def main():
     done = threading.Event()
     for name in ("SIGINT", "SIGTERM"):
         signal.signal(getattr(signal, name), lambda *_: done.set())
-    with capture_bootstrap_errors("kicad", adapter_version=__version__, min_core_version="0.20.41"):
+    with capture_bootstrap_errors("kicad", adapter_version=__version__, min_core_version="0.22.2"):
         server = KicadMcpServer(args.workspace, args.port)
         server.start()
         print(json.dumps({"ready": True, "mcp_url": server.mcp_url}), flush=True)

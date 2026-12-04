@@ -1,6 +1,12 @@
 # Contribution instructions
 
 - Read README.md and docs/architecture.md before changes.
+- The standard installation and enablement path is the official `dccmcp` CLI from
+  dcc-mcp/dcc-mcp-cli; `dcc-mcp-cli` is only a compatibility alias. Manual Python
+  environments exist only to supply the KiCad `pcbnew` ABI.
+- Keep `dcc-mcp-core` and `dcc-mcp-server` floors at 0.22.2 or newer. This adapter
+  declares Python 3.10+ for KiCad 9; do not lower or remove that host constraint
+  as part of a dependency change.
 - Keep all pcbnew imports and calls on the Core-owned serialized native lane.
 - Keep discovery import-safe without KiCad. No HTTP worker native calls.
 - Use DccServerBase, DccServerOptions.from_env, HostExecutionBridge, Core catalog,
