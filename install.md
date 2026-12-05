@@ -45,7 +45,7 @@ or host installation is attempted by runtime code.
 
 ## Candidate dependency pins
 
-The package pins both `dcc-mcp-core==0.20.41` and `dcc-mcp-server==0.20.41`.
+The package pins both `dcc-mcp-core==0.22.2` and `dcc-mcp-server==0.22.2`.
 Package resolution will not silently select a future Core/server. Build and
 install into a new environment; retain the previous 0.20.39 environment and
 wheel until the new runtime passes native and real MCP acceptance. Stop the
