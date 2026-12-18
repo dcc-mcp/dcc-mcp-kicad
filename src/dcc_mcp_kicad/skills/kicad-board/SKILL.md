@@ -17,8 +17,8 @@ metadata:
 
 This adapter owns an isolated in-memory board. It never connects to an open PCB
 Editor. All native operations run on the adapter's one serialized host lane.
-The 0.22.2 shared-runtime candidate still requires native KiCad and real MCP
-acceptance; the historical 0.20.39 native results do not qualify this candidate.
+The current shared-runtime baseline still requires native KiCad and real MCP
+acceptance; historical results from earlier runtimes do not qualify it.
 
 1. Inspect status and load or create a board. Creation makes an explicitly synthetic
    two-test-point board, not an electrically validated product. The optional

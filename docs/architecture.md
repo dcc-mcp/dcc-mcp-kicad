@@ -111,9 +111,10 @@ launching a fresh process. This avoids reusing a shutdown Core queue.
 ## Trust boundary of Core's built-in tools
 
 The following capability review describes the historically measured 0.20.39
-artifact. The [0.20.41 upgrade record](RUNTIME_UPGRADE_0_20_41.md) tracks the current
-candidate separately; a new runtime or loopback default does not establish
-untrusted-client authorization or qualify an embedded fallback.
+artifact. The [0.20.41 upgrade record](RUNTIME_UPGRADE_0_20_41.md) is retained as
+historical verification; the current baseline pins Core and server to 0.22.2.
+A new runtime or loopback default does not establish untrusted-client
+authorization or qualify an embedded fallback.
 
 The workspace boundary described here applies to the nine typed KiCad tools.
 Core 0.20.39 additionally registers stock introspection, dynamic-tool registration,
