@@ -21,7 +21,7 @@ DCC_MCP_GATEWAY_PORT=0 .venv/bin/dcc-mcp-kicad --workspace "$PWD/workspace"
 Python 3.10+ is declared because this adapter targets the KiCad 9 runtime rather
 than the organization's older embedded-Python LTS profile. No Python 3.7 support
 or release qualification is claimed. This candidate pins Core and server to
-0.20.41. The native KiCad 9.0.2/Linux acceptance recorded for 0.20.39 is historical;
+0.22.2. The native KiCad 9.0.2/Linux acceptance recorded for 0.20.39 is historical;
 it does not qualify the upgraded runtime. See the [runtime upgrade and rollback
 record](docs/RUNTIME_UPGRADE_0_20_41.md) for the new verification scope and remaining gates.
 
