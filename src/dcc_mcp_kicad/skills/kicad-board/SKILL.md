@@ -9,8 +9,8 @@ metadata:
     layer: task
     compatibility: "KiCad 9 pcbnew; Python 3.10+; dcc-mcp-core and dcc-mcp-server 0.22.2"
     tools: tools.yaml
-    tags: "pcb,kicad,board,headless,design-rules"
-    search-hint: "KiCad PCB board native pcbnew create inspect edit track save reopen SVG DRC"
+    tags: "pcb,kicad,board,headless,design-rules,fabrication,gerber,drill,position,step"
+    search-hint: "KiCad PCB native pcbnew create inspect edit save reopen SVG DRC Gerber Excellon pick-and-place STEP"
 ---
 
 # KiCad board files
