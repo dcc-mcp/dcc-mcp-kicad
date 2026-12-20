@@ -79,12 +79,16 @@ Search/load skill `kicad-board`, then use:
 - `open_board`: load an existing workspace `.kicad_pcb`
 - `export_svg`: current snapshot's front copper, silkscreen and outline
 - `run_drc`: native JSON DRC report and counts, including actual violations
+- `export_gerbers`: Gerber fabrication files with SHA-256 manifest
+- `export_drill`: Excellon drill files with SHA-256 manifest
+- `export_pos`: pick-and-place position files with SHA-256 manifest
+- `export_step`: 3D STEP model with SHA-256 readback
 
 All native tools use main affinity and in-process Core dispatch. Save/open/export/
 DRC are async monolithic jobs: retain the returned job ID and poll Core
 `jobs_get_status` to terminal completion. Never blindly repeat after a timeout.
 
-The nine adapter tools add no arbitrary script execution. Core also exposes its own
+The thirteen adapter tools add no arbitrary script execution. Core also exposes its own
 admin/introspection tools, so this endpoint is for trusted local clients only.
 Existing output needs `overwrite=true`;
 unsaved session state needs `discard_unsaved=true` before replacement. Paths are
@@ -93,8 +97,9 @@ Do not grant the workspace to untrusted users who can concurrently replace its
 path components. This is a local trusted-workspace boundary, not an OS sandbox.
 
 DRC results are diagnostics, **not electrical or manufacturing certification**.
-Schematic editing, ERC, live IPC, autorouting, project configuration, production
-fabrication outputs and GUI behavior are outside version 0.1 scope.
+Schematic editing, ERC, live IPC, autorouting, project configuration and GUI
+behavior are outside version 0.1 scope. Fabrication exports are engineering
+artifacts and do not provide automatic manufacturing certification.
 
 See [architecture](docs/architecture.md), [validation](docs/validation.md), and
 [installation details](install.md). No package release is automated.

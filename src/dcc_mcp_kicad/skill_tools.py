@@ -13,6 +13,10 @@ MUTATIONS = {
     "save_board",
     "export_svg",
     "run_drc",
+    "export_gerbers",
+    "export_drill",
+    "export_pos",
+    "export_step",
 }
 OPERATIONS = MUTATIONS | {"status", "inspect_board"}
 

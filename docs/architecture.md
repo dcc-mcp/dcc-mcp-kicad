@@ -69,7 +69,7 @@ lane. A discovered CLI must match pcbnew's KiCad 9 major/minor version; patch
 versions may differ. An absent CLI permits board operations, while reports fail
 closed. Status includes both versions, compatibility and Python version.
 
-The nine typed operations expose closed input and output schemas. Async output
+The thirteen typed operations expose closed input and output schemas. Async output
 schemas cover both Core's initial job envelope and the terminal canonical skill
 result. Core's names advertised by `tools/list` are local names; clients must
 exhaust pagination. Canonical `kicad_board__...` aliases remain routable.
@@ -116,7 +116,7 @@ historical verification; the current baseline pins Core and server to 0.22.2.
 A new runtime or loopback default does not establish untrusted-client
 authorization or qualify an embedded fallback.
 
-The workspace boundary described here applies to the nine typed KiCad tools.
+The workspace boundary described here applies to the thirteen typed KiCad tools.
 Core 0.20.39 additionally registers stock introspection, dynamic-tool registration,
 admin and skill-loading capabilities. Empty `MinimalModeConfig` does not remove
 those capabilities. The adapter adds no raw execution tool of its own, but the

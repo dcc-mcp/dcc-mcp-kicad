@@ -10,7 +10,7 @@ SKILL = Path(dcc_mcp_kicad.__file__).resolve().parent / "skills/kicad-board"
 def test_skill_contract():
     skill = SKILL
     tools = yaml.safe_load((skill / "tools.yaml").read_text())["tools"]
-    assert len(tools) == 9
+    assert len(tools) == 13
     for tool in tools:
         assert (skill / tool["source_file"]).is_file()
         assert tool["affinity"] == "main"
@@ -20,7 +20,16 @@ def test_skill_contract():
             isinstance(tool["annotations"][key], bool)
             for key in ["read_only_hint", "destructive_hint", "idempotent_hint", "open_world_hint"]
         )
-        if tool["name"] in {"save_board", "open_board", "export_svg", "run_drc"}:
+        if tool["name"] in {
+            "save_board",
+            "open_board",
+            "export_svg",
+            "run_drc",
+            "export_gerbers",
+            "export_drill",
+            "export_pos",
+            "export_step",
+        }:
             assert tool["execution"] == "async"
 
 
