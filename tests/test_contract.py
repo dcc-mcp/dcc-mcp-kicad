@@ -61,3 +61,38 @@ def test_input_output_schemas_are_valid_and_bounded():
             assert terminal["properties"]["context"]["properties"]["format"]["const"] == tool["name"].removeprefix(
                 "export_"
             )
+            from jsonschema import validate
+
+            context = {
+                "path": "output",
+                "format": tool["name"].removeprefix("export_"),
+                "revision": 1,
+                "certification": False,
+                "scope": "engineering export",
+            }
+            if tool["name"] in {"export_gerbers", "export_drill"}:
+                context["artifacts"] = [{"path": "board.gbr", "bytes": 1, "sha256": "0" * 64}]
+            else:
+                context.update({"bytes": 1, "sha256": "0" * 64})
+            validate(
+                {"success": True, "message": "ok", "error": None, "prompt": None, "context": context},
+                tool["output_schema"],
+            )
+            validate(
+                {"success": False, "message": "failed", "error": "cli_failed", "prompt": None, "context": {}},
+                tool["output_schema"],
+            )
+            validate(
+                {
+                    "job_id": "job",
+                    "core_job_id": "job",
+                    "job_id_owner": "core",
+                    "status": "pending",
+                    "core_poll": {
+                        "owner": "core",
+                        "tool": "jobs_get_status",
+                        "arguments": {"job_id": "job", "include_result": True},
+                    },
+                },
+                tool["output_schema"],
+            )

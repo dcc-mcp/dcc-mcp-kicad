@@ -81,7 +81,7 @@ Search/load skill `kicad-board`, then use:
 - `run_drc`: native JSON DRC report and counts, including actual violations
 - `export_gerbers`: Gerber fabrication files with SHA-256 manifest
 - `export_drill`: Excellon drill files with SHA-256 manifest
-- `export_pos`: pick-and-place position files with SHA-256 manifest
+- `export_pos`: pick-and-place position file with SHA-256 readback
 - `export_step`: 3D STEP model with SHA-256 readback
 
 All native tools use main affinity and in-process Core dispatch. Save/open/export/

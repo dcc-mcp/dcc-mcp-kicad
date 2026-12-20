@@ -141,6 +141,8 @@ def test_fabrication_exports_publish_verified_outputs(tmp_path, monkeypatch):
             output.mkdir(parents=True, exist_ok=True)
             suffix = "gbr" if "gerbers" in args else "drl" if "drill" in args else "pos"
             (output / f"board.{suffix}").write_text(f"{suffix} output")
+            if "gerbers" in args:
+                (output / "board.gbrjob").write_text("job output")
         elif "pos" in args:
             output.write_text("J1,1,1,0")
         elif "step" in args:
@@ -152,7 +154,7 @@ def test_fabrication_exports_publish_verified_outputs(tmp_path, monkeypatch):
     monkeypatch.setattr("dcc_mcp_kicad.runtime.subprocess.run", fake_run)
     gerbers = runtime.export_gerbers("gerbers")
     assert gerbers["format"] == "gerbers"
-    assert {item["path"] for item in gerbers["artifacts"]} == {"board.gbr"}
+    assert {item["path"] for item in gerbers["artifacts"]} == {"board.gbr", "board.gbrjob"}
     assert all(len(item["sha256"]) == 64 and item["bytes"] > 0 for item in gerbers["artifacts"])
 
     drill = runtime.export_drill("drill")
@@ -198,6 +200,94 @@ def test_export_guards_and_format_validation(tmp_path, monkeypatch):
     with pytest.raises(BoardError) as error:
         runtime.export_step("empty.step")
     assert error.value.code == "cli_failed"
+
+
+def test_export_revision_timeout_and_directory_rollback(tmp_path, monkeypatch):
+    runtime = BoardRuntime(tmp_path, cli="kicad-cli")
+    runtime.thread_id = threading.get_ident()
+    runtime.board = object()
+    runtime.cli_compatible = True
+
+    class FakePcb:
+        @staticmethod
+        def SaveBoard(path, _board):
+            Path(path).write_bytes(b"(kicad_pcb)")
+            return True
+
+    runtime.pcb = FakePcb()
+    with pytest.raises(BoardError) as error:
+        runtime.export_gerbers("gerbers", expected_revision=1)
+    assert error.value.code == "stale_revision"
+
+    existing = tmp_path / "gerbers"
+    existing.mkdir()
+    (existing / "old.gbr").write_text("keep")
+
+    def fail_timeout(*_args, **_kwargs):
+        import subprocess
+
+        raise subprocess.TimeoutExpired("kicad-cli", 1)
+
+    monkeypatch.setattr("dcc_mcp_kicad.runtime.subprocess.run", fail_timeout)
+    with pytest.raises(BoardError) as error:
+        runtime.export_gerbers("gerbers", overwrite=True)
+    assert error.value.code == "native_timeout"
+    assert (existing / "old.gbr").read_text() == "keep"
+
+    def fail_replace(source, destination):
+        if Path(source) == existing:
+            raise OSError("replace blocked")
+        return original_replace(source, destination)
+
+    original_replace = __import__("os").replace
+    monkeypatch.setattr("dcc_mcp_kicad.runtime.os.replace", fail_replace)
+
+    def fake_run(args, **_kwargs):
+        output = Path(args[args.index("-o") + 1].rstrip("\\/"))
+        output.mkdir(parents=True, exist_ok=True)
+        (output / "new.gbr").write_text("new")
+        return type("Completed", (), {"returncode": 0})()
+
+    monkeypatch.setattr("dcc_mcp_kicad.runtime.subprocess.run", fake_run)
+    with pytest.raises(OSError, match="replace blocked"):
+        runtime.export_gerbers("gerbers", overwrite=True)
+    assert (existing / "old.gbr").read_text() == "keep"
+
+
+def test_export_rejects_loaded_board_and_unrelated_directory_files(tmp_path, monkeypatch):
+    runtime = BoardRuntime(tmp_path, cli="kicad-cli")
+    runtime.thread_id = threading.get_ident()
+    runtime.board = object()
+    runtime.cli_compatible = True
+    runtime.path = tmp_path / "gerbers" / "loaded.kicad_pcb"
+
+    class FakePcb:
+        @staticmethod
+        def SaveBoard(path, _board):
+            Path(path).write_bytes(b"(kicad_pcb)")
+            return True
+
+    runtime.pcb = FakePcb()
+
+    def fake_run(args, **_kwargs):
+        output = Path(args[args.index("-o") + 1].rstrip("\\/"))
+        output.mkdir(parents=True, exist_ok=True)
+        (output / "new.gbr").write_text("new")
+        return type("Completed", (), {"returncode": 0})()
+
+    monkeypatch.setattr("dcc_mcp_kicad.runtime.subprocess.run", fake_run)
+    output = tmp_path / "gerbers"
+    output.mkdir()
+    (output / "loaded.kicad_pcb").write_text("board")
+    with pytest.raises(BoardError) as error:
+        runtime.export_gerbers("gerbers", overwrite=True)
+    assert error.value.code == "output_conflict"
+
+    runtime.path = None
+    (output / "unrelated.txt").write_text("keep")
+    with pytest.raises(BoardError) as error:
+        runtime.export_gerbers("gerbers", overwrite=True)
+    assert error.value.code == "output_conflict"
 
 
 @pytest.mark.native

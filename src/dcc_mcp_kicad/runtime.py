@@ -655,7 +655,7 @@ class BoardRuntime:
             try:
                 with (root / "stdout.log").open("wb") as stdout, (root / "stderr.log").open("wb") as stderr:
                     process = subprocess.run(
-                        [self.cli, *args, "-o", str(output), str(source)],
+                        [self.cli, *args, "-o", str(output) + (os.sep if directory_output else ""), str(source)],
                         stdin=subprocess.DEVNULL,
                         stdout=stdout,
                         stderr=stderr,
@@ -667,7 +667,7 @@ class BoardRuntime:
             except subprocess.TimeoutExpired as exc:
                 raise BoardError("native_timeout", "KiCad CLI was killed after the requested timeout") from exc
             check_cancelled()
-            produced = sorted(p for p in (output.rglob("*") if directory_output else [output]) if p.exists())
+            produced = sorted(output.rglob("*") if directory_output else [output])
             if any(p.is_symlink() for p in produced):
                 raise BoardError("symlink_path", "CLI output contains a symlink")
             produced = [p for p in produced if p.is_file()]
@@ -708,10 +708,18 @@ class BoardRuntime:
                         ".gto",
                         ".gtp",
                         ".gts",
+                        ".gbrjob",
                     },
                     "drill": {".drl", ".xln"},
                 }
-                if any(p.suffix.lower() not in extensions[kind] for p in produced):
+
+                def valid_extension(path):
+                    suffix = path.suffix.lower()
+                    return suffix in extensions[kind] or (
+                        kind == "gerbers" and re.fullmatch(r"\.g(?:p\d*|\d+)", suffix) is not None
+                    )
+
+                if any(not valid_extension(p) for p in produced):
                     raise BoardError("verification_failed", "CLI output contains an unexpected fabrication file")
                 details = {
                     "format": kind,
@@ -719,10 +727,17 @@ class BoardRuntime:
                     "scope": "current board snapshot; engineering export, not manufacturing certification",
                 }
             else:
-                if kind == "pos" and output.suffix.lower() not in {".pos", ".csv"}:
-                    raise BoardError("verification_failed", "CLI output is not a position file")
-                if kind == "step" and not output.read_bytes().lstrip().startswith(b"ISO-10303-21"):
-                    raise BoardError("verification_failed", "CLI output is not a STEP model")
+                if kind == "pos":
+                    try:
+                        content = output.read_text(encoding="utf-8")
+                    except UnicodeDecodeError as exc:
+                        raise BoardError("verification_failed", "CLI output is not valid UTF-8 position data") from exc
+                    if "\x00" in content:
+                        raise BoardError("verification_failed", "CLI output contains NUL bytes")
+                if kind == "step":
+                    content = output.read_bytes().lstrip()
+                    if not content.startswith(b"ISO-10303-21") or b"END-ISO-10303-21;" not in content:
+                        raise BoardError("verification_failed", "CLI output is not a complete STEP model")
                 details = {
                     "format": kind,
                     "certification": False,
@@ -736,14 +751,22 @@ class BoardRuntime:
                         raise BoardError("symlink_path", "Existing output directory contains a symlink")
                     if not overwrite:
                         raise BoardError("output_exists", "Output exists; explicitly set overwrite=true to replace it")
-                backup = target.with_name(target.name + ".backup")
-                if backup.exists():
-                    raise BoardError("output_exists", "Temporary output backup already exists")
+                    allowed = extensions[kind]
+                    for existing in target.rglob("*"):
+                        if existing.is_file() and existing.suffix.lower() not in allowed:
+                            raise BoardError("output_conflict", "Output directory contains unrelated files")
+                    if self.path and (self.path == target or self.path.is_relative_to(target)):
+                        raise BoardError("output_conflict", "Output directory contains the loaded board")
+                backup = root / "backup"
+                moved_to_backup = False
+                published_new = False
                 try:
                     if target.exists():
                         os.replace(target, backup)
+                        moved_to_backup = True
                     check_cancelled()
                     os.replace(output, target)
+                    published_new = True
                     published_manifest = {
                         p.relative_to(target).as_posix(): self._artifact(p)["sha256"]
                         for p in target.rglob("*")
@@ -751,10 +774,10 @@ class BoardRuntime:
                     }
                     if published_manifest != staged_manifest:
                         raise BoardError("verification_failed", "Published fabrication directory readback mismatch")
-                except Exception:
-                    if target.exists():
+                except BaseException:
+                    if published_new and target.exists() and not target.is_symlink():
                         shutil.rmtree(target)
-                    if backup.exists():
+                    if moved_to_backup and backup.exists():
                         os.replace(backup, target)
                     raise
                 if backup.exists():
@@ -766,7 +789,7 @@ class BoardRuntime:
             artifacts = []
             for path in sorted(p for p in target.rglob("*") if p.is_file()):
                 item = self._artifact(path)
-                item["path"] = str(path.relative_to(target))
+                item["path"] = path.relative_to(target).as_posix()
                 artifacts.append(item)
             return dict(details, artifacts=artifacts, path=str(target), revision=self.revision)
         artifact = self._artifact(target)
