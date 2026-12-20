@@ -55,9 +55,13 @@ async def exercise(server, output):
                 "export_svg",
                 "run_drc",
                 "create_sensor_carrier",
+                "export_gerbers",
+                "export_drill",
+                "export_pos",
+                "export_step",
             }
             tools = {tool.name: tool for tool in all_tools if tool.name in names}
-            assert len(tools) == 9
+            assert len(tools) == 13
             for tool in tools.values():
                 assert tool.inputSchema["additionalProperties"] is False
                 jsonschema.Draft202012Validator.check_schema(tool.inputSchema)
@@ -123,6 +127,14 @@ async def exercise(server, output):
             await call("export_svg", {"output_path": "sdk-carrier.svg"})
             drc = await call("run_drc", {"output_path": "sdk-carrier-drc.json"})
             assert drc["context"]["counts"] == {"violations": 0, "unconnected_items": 13, "schematic_parity": 0}
+            gerbers = await call("export_gerbers", {"output_path": "sdk-gerbers"})
+            assert gerbers["context"]["artifacts"]
+            drill = await call("export_drill", {"output_path": "sdk-drill"})
+            assert drill["context"]["artifacts"]
+            positions = await call("export_pos", {"output_path": "sdk-positions.pos"})
+            assert positions["context"]["bytes"] > 0
+            step = await call("export_step", {"output_path": "sdk-board.step"})
+            assert step["context"]["bytes"] > 0
             for name, args in [
                 ("status", {"unknown": True}),
                 ("set_track_width", {"track_uuid": uuid, "width_mm": "bad"}),
@@ -144,10 +156,10 @@ async def exercise(server, output):
                 "carrier_drc": drc["context"],
                 "checks": [
                     "official-sdk-initialize",
-                    "list-9-tools",
+                    "list-13-tools",
                     "closed-input-schema",
                     "output-schema",
-                    "all-9-tools",
+                    "all-13-tools",
                     "async-envelope-and-terminal",
                     "stale-revision",
                     "invalid-input",

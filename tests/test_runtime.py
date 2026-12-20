@@ -137,10 +137,12 @@ def test_fabrication_exports_publish_verified_outputs(tmp_path, monkeypatch):
 
     def fake_run(args, **_kwargs):
         output = Path(args[args.index("-o") + 1].rstrip("\\/"))
-        if any(kind in args for kind in ("gerbers", "drill", "pos")):
+        if any(kind in args for kind in ("gerbers", "drill")):
             output.mkdir(parents=True, exist_ok=True)
             suffix = "gbr" if "gerbers" in args else "drl" if "drill" in args else "pos"
             (output / f"board.{suffix}").write_text(f"{suffix} output")
+        elif "pos" in args:
+            output.write_text("J1,1,1,0")
         elif "step" in args:
             output.write_text("ISO-10303-21;\nEND-ISO-10303-21;")
         else:
@@ -155,8 +157,8 @@ def test_fabrication_exports_publish_verified_outputs(tmp_path, monkeypatch):
 
     drill = runtime.export_drill("drill")
     assert drill["format"] == "drill" and drill["artifacts"][0]["path"] == "board.drl"
-    positions = runtime.export_pos("pos")
-    assert positions["format"] == "pos" and positions["artifacts"][0]["path"] == "board.pos"
+    positions = runtime.export_pos("board.pos")
+    assert positions["format"] == "pos" and positions["bytes"] > 0
 
     step = runtime.export_step("board.step")
     assert step["format"] == "step"
@@ -165,6 +167,37 @@ def test_fabrication_exports_publish_verified_outputs(tmp_path, monkeypatch):
     with pytest.raises(BoardError) as error:
         runtime.export_gerbers("gerbers")
     assert error.value.code == "output_exists"
+
+
+def test_export_guards_and_format_validation(tmp_path, monkeypatch):
+    runtime = BoardRuntime(tmp_path, cli="kicad-cli")
+    runtime.thread_id = threading.get_ident()
+    runtime.board = object()
+    runtime.cli_compatible = True
+
+    class FakePcb:
+        @staticmethod
+        def SaveBoard(path, _board):
+            Path(path).write_bytes(b"(kicad_pcb)")
+            return True
+
+    runtime.pcb = FakePcb()
+    monkeypatch.setattr(
+        "dcc_mcp_kicad.runtime.subprocess.run", lambda *args, **kwargs: type("P", (), {"returncode": 0})()
+    )
+    with pytest.raises(BoardError) as error:
+        runtime.export_gerbers(".", overwrite=True)
+    assert error.value.code == "invalid_path"
+
+    def empty_run(args, **_kwargs):
+        output = Path(args[args.index("-o") + 1])
+        output.write_bytes(b"")
+        return type("P", (), {"returncode": 0})()
+
+    monkeypatch.setattr("dcc_mcp_kicad.runtime.subprocess.run", empty_run)
+    with pytest.raises(BoardError) as error:
+        runtime.export_step("empty.step")
+    assert error.value.code == "cli_failed"
 
 
 @pytest.mark.native

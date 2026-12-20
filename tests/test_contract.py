@@ -54,3 +54,10 @@ def test_input_output_schemas_are_valid_and_bounded():
                 assert tool["input_schema"]["properties"][name]["maxLength"] == 4096
         if tool["name"] not in {"status", "inspect_board"}:
             assert tool["input_schema"]["properties"]["expected_revision"]["type"] == "integer"
+        if tool["name"] in {"export_gerbers", "export_drill", "export_pos", "export_step"}:
+            assert len(tool["output_schema"]["anyOf"]) == 2
+            terminal = tool["output_schema"]["anyOf"][0]
+            assert terminal["allOf"][0]["then"]["properties"]["context"]["required"]
+            assert terminal["properties"]["context"]["properties"]["format"]["const"] == tool["name"].removeprefix(
+                "export_"
+            )

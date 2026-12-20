@@ -170,7 +170,12 @@ class BoardRuntime:
             raise BoardError("invalid_path", "Path cannot be resolved") from exc
         if not resolved.is_relative_to(self.workspace):
             raise BoardError("outside_workspace", "Path must stay inside the configured workspace")
-        relative = Path(os.path.abspath(path)).relative_to(self.workspace)
+        if resolved == self.workspace:
+            raise BoardError("invalid_path", "Output directory must be below the workspace")
+        try:
+            relative = Path(os.path.abspath(path)).relative_to(self.workspace)
+        except ValueError as exc:
+            raise BoardError("outside_workspace", "Path must stay inside the configured workspace") from exc
         component = self.workspace
         for part in relative.parts:
             component = component / part
@@ -611,8 +616,8 @@ class BoardRuntime:
         timeout = self._number(timeout_secs, 1, 120, "timeout_secs")
         if not self.cli or not self.cli_compatible:
             raise BoardError("cli_unavailable", "kicad-cli must be installed and available on PATH")
-        directory_output = kind in {"gerbers", "drill", "pos"}
-        suffix = {"svg": ".svg", "drc": ".json", "step": ".step"}.get(kind, "")
+        directory_output = kind in {"gerbers", "drill"}
+        suffix = {"svg": ".svg", "drc": ".json", "pos": ".pos", "step": ".step"}.get(kind, "")
         target = (
             self._directory_target(output_path, overwrite)
             if directory_output
@@ -650,7 +655,7 @@ class BoardRuntime:
             try:
                 with (root / "stdout.log").open("wb") as stdout, (root / "stderr.log").open("wb") as stderr:
                     process = subprocess.run(
-                        [self.cli, *args, "-o", str(output) + (os.sep if directory_output else ""), str(source)],
+                        [self.cli, *args, "-o", str(output), str(source)],
                         stdin=subprocess.DEVNULL,
                         stdout=stdout,
                         stderr=stderr,
@@ -662,10 +667,14 @@ class BoardRuntime:
             except subprocess.TimeoutExpired as exc:
                 raise BoardError("native_timeout", "KiCad CLI was killed after the requested timeout") from exc
             check_cancelled()
-            produced = sorted(p for p in (output.rglob("*") if directory_output else [output]) if p.is_file())
+            produced = sorted(p for p in (output.rglob("*") if directory_output else [output]) if p.exists())
+            if any(p.is_symlink() for p in produced):
+                raise BoardError("symlink_path", "CLI output contains a symlink")
+            produced = [p for p in produced if p.is_file()]
+            total_bytes = sum(p.stat().st_size for p in produced)
             if process.returncode != 0 or not produced or any(p.stat().st_size == 0 for p in produced):
                 raise BoardError("cli_failed", "KiCad CLI failed to produce an artifact (exit %s)" % process.returncode)
-            if any(p.stat().st_size > self.MAX_FILE_BYTES for p in produced):
+            if any(p.stat().st_size > self.MAX_FILE_BYTES for p in produced) or total_bytes > self.MAX_FILE_BYTES:
                 raise BoardError("report_too_large", "Report exceeds the 10 MiB limit")
             if kind == "svg":
                 tree = ElementTree.parse(output)
@@ -684,24 +693,72 @@ class BoardRuntime:
                     "scope": "current board snapshot; no schematic parity requested",
                 }
             elif directory_output:
+                extensions = {
+                    "gerbers": {
+                        ".gbr",
+                        ".gbl",
+                        ".gbc",
+                        ".gbo",
+                        ".gbp",
+                        ".gbs",
+                        ".gbx",
+                        ".gko",
+                        ".gm1",
+                        ".gtl",
+                        ".gto",
+                        ".gtp",
+                        ".gts",
+                    },
+                    "drill": {".drl", ".xln"},
+                }
+                if any(p.suffix.lower() not in extensions[kind] for p in produced):
+                    raise BoardError("verification_failed", "CLI output contains an unexpected fabrication file")
                 details = {
                     "format": kind,
                     "certification": False,
                     "scope": "current board snapshot; engineering export, not manufacturing certification",
                 }
             else:
+                if kind == "pos" and output.suffix.lower() not in {".pos", ".csv"}:
+                    raise BoardError("verification_failed", "CLI output is not a position file")
+                if kind == "step" and not output.read_bytes().lstrip().startswith(b"ISO-10303-21"):
+                    raise BoardError("verification_failed", "CLI output is not a STEP model")
                 details = {
                     "format": kind,
                     "certification": False,
                     "scope": "current board snapshot; engineering export, not manufacturing certification",
                 }
             if directory_output:
-                if target.exists() and overwrite:
-                    shutil.rmtree(target)
-                if any(p.is_symlink() for p in output.rglob("*")):
-                    raise BoardError("symlink_path", "CLI output contains a symlink")
+                staged_manifest = {p.relative_to(output).as_posix(): self._artifact(p)["sha256"] for p in produced}
                 check_cancelled()
-                shutil.copytree(output, target)
+                if target.exists():
+                    if any(p.is_symlink() for p in target.rglob("*")):
+                        raise BoardError("symlink_path", "Existing output directory contains a symlink")
+                    if not overwrite:
+                        raise BoardError("output_exists", "Output exists; explicitly set overwrite=true to replace it")
+                backup = target.with_name(target.name + ".backup")
+                if backup.exists():
+                    raise BoardError("output_exists", "Temporary output backup already exists")
+                try:
+                    if target.exists():
+                        os.replace(target, backup)
+                    check_cancelled()
+                    os.replace(output, target)
+                    published_manifest = {
+                        p.relative_to(target).as_posix(): self._artifact(p)["sha256"]
+                        for p in target.rglob("*")
+                        if p.is_file()
+                    }
+                    if published_manifest != staged_manifest:
+                        raise BoardError("verification_failed", "Published fabrication directory readback mismatch")
+                except Exception:
+                    if target.exists():
+                        shutil.rmtree(target)
+                    if backup.exists():
+                        os.replace(backup, target)
+                    raise
+                if backup.exists():
+                    shutil.rmtree(backup)
             else:
                 expected = self._artifact(output)["sha256"]
                 self._publish(output, target, overwrite)
