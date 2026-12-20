@@ -563,9 +563,7 @@ class BoardRuntime:
             try:
                 os.link(stage, target)
             except FileExistsError as exc:
-                raise BoardError(
-                    "output_exists", "Output exists; explicitly set overwrite=true to replace it"
-                ) from exc
+                raise BoardError("output_exists", "Output exists; explicitly set overwrite=true to replace it") from exc
 
     def _target(self, path, suffix, overwrite):
         if not isinstance(overwrite, bool):
@@ -666,9 +664,7 @@ class BoardRuntime:
             check_cancelled()
             produced = sorted(p for p in (output.rglob("*") if directory_output else [output]) if p.is_file())
             if process.returncode != 0 or not produced or any(p.stat().st_size == 0 for p in produced):
-                raise BoardError(
-                    "cli_failed", "KiCad CLI failed to produce an artifact (exit %s)" % process.returncode
-                )
+                raise BoardError("cli_failed", "KiCad CLI failed to produce an artifact (exit %s)" % process.returncode)
             if any(p.stat().st_size > self.MAX_FILE_BYTES for p in produced):
                 raise BoardError("report_too_large", "Report exceeds the 10 MiB limit")
             if kind == "svg":

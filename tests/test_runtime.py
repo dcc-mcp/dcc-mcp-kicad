@@ -121,6 +121,52 @@ def test_cli_timeout_does_not_publish(tmp_path, monkeypatch):
     assert not (tmp_path / "timeout.svg").exists()
 
 
+def test_fabrication_exports_publish_verified_outputs(tmp_path, monkeypatch):
+    runtime = BoardRuntime(tmp_path, cli="kicad-cli")
+    runtime.thread_id = threading.get_ident()
+    runtime.board = object()
+    runtime.cli_compatible = True
+
+    class FakePcb:
+        @staticmethod
+        def SaveBoard(path, _board):
+            Path(path).write_bytes(b"(kicad_pcb (version 20240108))")
+            return True
+
+    runtime.pcb = FakePcb()
+
+    def fake_run(args, **_kwargs):
+        output = Path(args[args.index("-o") + 1].rstrip("\\/"))
+        if any(kind in args for kind in ("gerbers", "drill", "pos")):
+            output.mkdir(parents=True, exist_ok=True)
+            suffix = "gbr" if "gerbers" in args else "drl" if "drill" in args else "pos"
+            (output / f"board.{suffix}").write_text(f"{suffix} output")
+        elif "step" in args:
+            output.write_text("ISO-10303-21;\nEND-ISO-10303-21;")
+        else:
+            raise AssertionError(args)
+        return type("Completed", (), {"returncode": 0})()
+
+    monkeypatch.setattr("dcc_mcp_kicad.runtime.subprocess.run", fake_run)
+    gerbers = runtime.export_gerbers("gerbers")
+    assert gerbers["format"] == "gerbers"
+    assert {item["path"] for item in gerbers["artifacts"]} == {"board.gbr"}
+    assert all(len(item["sha256"]) == 64 and item["bytes"] > 0 for item in gerbers["artifacts"])
+
+    drill = runtime.export_drill("drill")
+    assert drill["format"] == "drill" and drill["artifacts"][0]["path"] == "board.drl"
+    positions = runtime.export_pos("pos")
+    assert positions["format"] == "pos" and positions["artifacts"][0]["path"] == "board.pos"
+
+    step = runtime.export_step("board.step")
+    assert step["format"] == "step"
+    assert step["bytes"] > 0 and len(step["sha256"]) == 64
+
+    with pytest.raises(BoardError) as error:
+        runtime.export_gerbers("gerbers")
+    assert error.value.code == "output_exists"
+
+
 @pytest.mark.native
 @pytest.mark.parametrize("dimensions", [(80, 50), (70, 45), (100, 70)])
 def test_carrier_native(tmp_path, dimensions):
